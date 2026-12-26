@@ -117,6 +117,20 @@ export const routes: RouteRecord[] = [
           })),
       },
       {
+        path: "fish-tank",
+        lazy: () =>
+          import("./components/FishTankPages").then((m) => ({
+            Component: m.FishTankPage,
+          })),
+      },
+      {
+        path: "fish-tank/privacy",
+        lazy: () =>
+          import("./components/FishTankPages").then((m) => ({
+            Component: m.FishTankPrivacyPage,
+          })),
+      },
+      {
         path: "about",
         lazy: () =>
           import("./components/AboutPage").then((m) => ({
