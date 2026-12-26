@@ -26,6 +26,12 @@ function walkPages(dir: string, base = dir): { url: string; file: string }[] {
 const pkg = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf8'))
 const siteVersion = pkg.version.split('.').slice(0, 2).join('.')
 
+// Which ExfilCraft modpack and mod version each store has. The pre-rendered page starts from this copy; the
+// browser then reads the live file, which the Mac mini updates without a site build.
+const exfilcraftLatest = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, 'public/downloads/exfilcraft/latest.json'), 'utf8'),
+)
+
 const isNoIndex = (file: string) =>
   /<meta[^>]+name="robots"[^>]+noindex/i.test(fs.readFileSync(file, 'utf8'))
 
@@ -33,6 +39,7 @@ export default defineConfig(({ isSsrBuild }) => ({
   base: '/',
   define: {
     __SITE_VERSION__: JSON.stringify(siteVersion),
+    __EXFILCRAFT_LATEST__: JSON.stringify(exfilcraftLatest),
   },
   plugins: [
     react(),

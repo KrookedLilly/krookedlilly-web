@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 import {
@@ -44,37 +44,45 @@ const SERVER_ADDRESS = "play.exfilcraft.com";
 const YOUTUBE_ID = "rfLN7Jkrk2o";
 const PATH = "/games/exfilcraft";
 
-// Self-hosted modpack builds (files live in public/downloads/exfilcraft/) while the
-// CurseForge and Modrinth listings await approval. Bump each version with each new pack.
-// The CurseForge pack can only be built once CurseForge has approved the ExfilCraft jar it
-// pins, so it can trail the Modrinth one; null hides its button until that pack exists.
-const MODPACK_MODRINTH_VERSION = "1.10.0";
-const MODPACK_CURSEFORGE_VERSION: string | null = null;
-const MODPACK_CURSEFORGE_URL = MODPACK_CURSEFORGE_VERSION
-  ? `/downloads/exfilcraft/ExfilCraft-${MODPACK_CURSEFORGE_VERSION}-curseforge.zip`
-  : null;
-const MODPACK_MODRINTH_FILE = `ExfilCraft-${MODPACK_MODRINTH_VERSION}.mrpack`;
-const MODPACK_MODRINTH_URL = `/downloads/exfilcraft/${MODPACK_MODRINTH_FILE}`;
+// Self-hosted modpack builds (public/downloads/exfilcraft/) while the packs' own CurseForge and
+// Modrinth listings await approval. latest.json beside them names the current version per store.
+// The Mac mini adds each new pack and updates latest.json when that store approves the ExfilCraft
+// jar the pack needs (exfilcraft repo, server-ops/README.md), so CurseForge can trail Modrinth.
+// Nothing here needs editing for a release.
+const DOWNLOADS = "/downloads/exfilcraft";
+type Latest = typeof __EXFILCRAFT_LATEST__;
+
+function useLatest(): Latest {
+  const [latest, setLatest] = useState<Latest>(__EXFILCRAFT_LATEST__);
+  useEffect(() => {
+    fetch(`${DOWNLOADS}/latest.json`, { cache: "no-cache" })
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then(setLatest)
+      .catch(() => {}); // the build-time versions still point at files that exist
+  }, []);
+  return latest;
+}
 
 // An .mrpack is a zip inside. Safari sniffs that, renames the download to .zip and may
 // auto-unpack it, and GitHub Pages won't let us send a Content-Type to stop it. Handing
 // Safari a blob typed as opaque binary keeps the .mrpack name. Falls back to the plain link.
 async function downloadMrpack(e: React.MouseEvent<HTMLAnchorElement>) {
   e.preventDefault();
+  const { href, download } = e.currentTarget;
   try {
-    const res = await fetch(MODPACK_MODRINTH_URL);
+    const res = await fetch(href);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const blob = new Blob([await res.arrayBuffer()], { type: "application/octet-stream" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = MODPACK_MODRINTH_FILE;
+    a.download = download;
     document.body.appendChild(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   } catch {
-    window.location.href = MODPACK_MODRINTH_URL;
+    window.location.href = href;
   }
 }
 
@@ -233,50 +241,54 @@ function SectionLabel({ children, accent }: { children: string; accent: "primary
 }
 
 function DownloadButtons({ centered = false }: { centered?: boolean }) {
+  const { modrinth, curseforge } = useLatest();
+  const mrpack = modrinth && `ExfilCraft-${modrinth.pack}.mrpack`;
   return (
     <div className={`flex flex-col gap-3 ${centered ? "items-center" : "items-start"}`}>
       <div className={`flex flex-wrap gap-3 ${centered ? "justify-center" : ""}`}>
-        {MODPACK_CURSEFORGE_URL && (
+        {curseforge && (
           <a
-            href={MODPACK_CURSEFORGE_URL}
+            href={`${DOWNLOADS}/ExfilCraft-${curseforge.pack}-curseforge.zip`}
             download
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md border-2 border-primary/50 bg-primary/10 text-primary-light hover:bg-primary/20 transition-colors uppercase tracking-wider text-xs"
             style={{ fontFamily: "var(--font-heading)", fontWeight: 700 }}
           >
             <Download className="w-4 h-4" />
-            CurseForge Modpack {MODPACK_CURSEFORGE_VERSION} (.zip)
+            {`CurseForge Modpack ${curseforge.pack} (.zip)`}
           </a>
         )}
-        <a
-          href={MODPACK_MODRINTH_URL}
-          download={MODPACK_MODRINTH_FILE}
-          onClick={downloadMrpack}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md border-2 border-teal/50 bg-teal/10 text-teal-light hover:bg-teal/20 transition-colors uppercase tracking-wider text-xs"
-          style={{ fontFamily: "var(--font-heading)", fontWeight: 700 }}
-        >
-          <Download className="w-4 h-4" />
-          Modrinth Modpack {MODPACK_MODRINTH_VERSION} (.mrpack)
-        </a>
+        {modrinth && (
+          <a
+            href={`${DOWNLOADS}/${mrpack}`}
+            download={mrpack}
+            onClick={downloadMrpack}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md border-2 border-teal/50 bg-teal/10 text-teal-light hover:bg-teal/20 transition-colors uppercase tracking-wider text-xs"
+            style={{ fontFamily: "var(--font-heading)", fontWeight: 700 }}
+          >
+            <Download className="w-4 h-4" />
+            {`Modrinth Modpack ${modrinth.pack} (.mrpack)`}
+          </a>
+        )}
       </div>
       <div className={`flex flex-wrap gap-3 ${centered ? "justify-center" : ""}`}>
         <a
           href={CURSEFORGE_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 px-6 py-3.5 bg-primary hover:bg-primary/90 text-black rounded-md border-2 border-primary-light transition-all hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgb(var(--primary-rgb)/0.4)] uppercase tracking-wider text-sm"
+          className="inline-flex items-center gap-2 px-4 py-3.5 bg-primary hover:bg-primary/90 text-black rounded-md border-2 border-primary-light transition-all hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgb(var(--primary-rgb)/0.4)] uppercase tracking-wider text-sm"
           style={{ fontFamily: "var(--font-heading)", fontWeight: 700 }}
         >
-          Get it on CurseForge
+          {curseforge ? `ExfilCraft Core ${curseforge.mod} on CurseForge` : "ExfilCraft Core on CurseForge"}
           <ExternalLink className="w-4 h-4" />
         </a>
         <a
           href={MODRINTH_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 px-6 py-3.5 bg-teal hover:bg-teal/90 text-black rounded-md border-2 border-teal-light transition-all hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgb(var(--teal-rgb)/0.4)] uppercase tracking-wider text-sm"
+          className="inline-flex items-center gap-2 px-4 py-3.5 bg-teal hover:bg-teal/90 text-black rounded-md border-2 border-teal-light transition-all hover:-translate-y-1 hover:shadow-[4px_4px_0px_0px_rgb(var(--teal-rgb)/0.4)] uppercase tracking-wider text-sm"
           style={{ fontFamily: "var(--font-heading)", fontWeight: 700 }}
         >
-          Get it on Modrinth
+          {modrinth ? `ExfilCraft Core ${modrinth.mod} on Modrinth` : "ExfilCraft Core on Modrinth"}
           <ExternalLink className="w-4 h-4" />
         </a>
       </div>

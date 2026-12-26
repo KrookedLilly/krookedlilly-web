@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "tsc && vite-react-ssg build",
     "preview": "vite preview",
-    "predeploy": "npm run build",
+    "predeploy": "node scripts/check-up-to-date.mjs && npm run build",
     "deploy": "gh-pages -d dist --dotfiles",
     "postdeploy": "node scripts/indexnow.mjs"
   },

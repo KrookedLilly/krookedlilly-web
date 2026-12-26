@@ -60,8 +60,8 @@ export const minecraftMods: MinecraftMod[] = [
     loaders: ["NeoForge"],
     versions: "26.3",
     side: "Client & server",
-    curseForgeUrl: curseForge("exfilcraft"),
-    modrinthUrl: modrinth("exfilcraft"),
+    curseForgeUrl: curseForge("exfilcraft-core"),
+    modrinthUrl: modrinth("exfilcraft-core"),
     logo: imgExfilCraftIcon,
     cover: imgExfilCraftCover,
     features: [

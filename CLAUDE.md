@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `npm run dev` — Start Vite dev server
 - `npm run build` — Production build (`tsc && vite-react-ssg build`; pre-renders each static route to `dist/<path>/index.html`)
 - `npm run preview` — Preview production build locally
-- `npm run deploy` — Build and deploy to GitHub Pages
+- `npm run deploy` — Build and deploy to GitHub Pages. Refuses when the checkout is missing commits from `origin/main` (`scripts/check-up-to-date.mjs`), because it would roll the live site back
 
 ## Tech Stack
 
@@ -37,6 +37,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Deployment
 
 Deployed to GitHub Pages with custom domain (`www.krookedlilly.com`). `public/CNAME` configures the custom domain. The site uses `vite-react-ssg` to pre-render each static route to `dist/<path>/index.html`, and the build also writes a flat `dist/<path>.html` copy so slashless URLs serve without a redirect (see SEO below). `vite.config.ts` copies `index.html` to `404.html` so any unmapped path (e.g. routes with dynamic params like `:gameId`) loads the SPA shell and resolves client-side. `public/.nojekyll` is required so GH Pages serves dotfile paths like `/.well-known/`.
+
+### ExfilCraft modpack downloads
+
+`public/downloads/exfilcraft/` holds the modpacks the ExfilCraft page offers, and `latest.json` there says which pack and mod version each store has. The page reads it at build time and again in the browser. On each ExfilCraft release the Mac mini commits the new pack and `latest.json` straight to `main` and `gh-pages` without a site build (job `exfil-site-packs`, in the exfilcraft repo under `server-ops/`). Don't edit those files by hand, and expect commits from "ExfilCraft release bot".
 
 ## Prices
 
